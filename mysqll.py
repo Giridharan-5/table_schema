@@ -1,7 +1,9 @@
 
 import re
 import mysql.connector
-from docx import Document
+from pathlib import Path
+
+
 
 # ==========================
 # MYSQL CONFIGURATION
@@ -13,21 +15,13 @@ DB_CONFIG = {
     "database": "cpcm"
 }
 
-DOCX_FILE = "table_schema.docx"
+DOCX_FILE = Path(__file__).parent / "table_schema.docx"
 
 
-def extract_create_table_statements(docx_file):
-    doc = Document(docx_file)
+def extract_create_table_statements(file_path):
+    with open(file_path, "r", encoding="utf-8") as f:
+        content = f.read()
 
-    # Combine all paragraphs into a single text block
-    content = "\n".join(p.text for p in doc.paragraphs)
-
-    # Also include text from tables within the document, if any
-    for table in doc.tables:
-        for row in table.rows:
-            content += "\n" + " ".join(cell.text for cell in row.cells)
-
-    # Extract CREATE TABLE statements, including multiline SQL
     pattern = re.compile(
         r"CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?"
         r"`?[\w]+`?\s*\(.*?\)\s*"
@@ -37,7 +31,6 @@ def extract_create_table_statements(docx_file):
 
     statements = pattern.findall(content)
 
-    # Ensure IF NOT EXISTS is included
     processed = []
 
     for statement in statements:
