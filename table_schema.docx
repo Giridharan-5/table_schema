@@ -1,0 +1,365 @@
+Anomalies Table
+
+CREATE TABLE `anomalies` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `run_id` bigint DEFAULT NULL,
+  `vpu_id` int NOT NULL,
+  `server_id` varchar(100) NOT NULL,
+  `resource_type` varchar(50) NOT NULL,
+  `anomaly_date` date NOT NULL,
+  `live_usage` decimal(10,2) NOT NULL,
+  `forecasted_usage` decimal(10,2) NOT NULL,
+  `deviation_percent` decimal(10,2) NOT NULL,
+  `threshold_percent` decimal(10,2) NOT NULL DEFAULT '20.00',
+  `severity` varchar(20) DEFAULT 'medium',
+  `status` varchar(50) DEFAULT 'detected',
+  `notes` text,
+  `inserted_by` varchar(100) DEFAULT 'AnomalyDetectorAgent',
+  `inserted_date` datetime DEFAULT CURRENT_TIMESTAMP,
+  `updated_by` varchar(100) DEFAULT 'AnomalyDetectorAgent',
+  `updated_date` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `unique_anomaly` (`vpu_id`,`resource_type`,`anomaly_date`,`run_id`),
+  KEY `idx_anomalies_vpu` (`vpu_id`),
+  KEY `idx_anomalies_server` (`server_id`),
+  KEY `idx_anomalies_date` (`anomaly_date`),
+  KEY `idx_anomalies_run` (`run_id`),
+  KEY `idx_anomalies_severity` (`severity`),
+  KEY `idx_anomalies_status` (`status`),
+  KEY `idx_anomalies_composite` (`server_id`,`resource_type`,`anomaly_date`)
+) ENGINE=InnoDB AUTO_INCREMENT=241 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+
+cr_approvals
+
+CREATE TABLE `cr_approvals` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `user_id` int NOT NULL,
+  `username` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_role` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `server_id` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `resource_type` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `vm_name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `decision` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `scale_percent` int DEFAULT '0',
+  `current_cpu` int DEFAULT NULL,
+  `current_ram` int DEFAULT NULL,
+  `recommended_cpu` int DEFAULT NULL,
+  `recommended_ram` int DEFAULT NULL,
+  `approval_status` enum('pending','auto_approved','approved','rejected') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
+  `cab_approval_status` enum('pending','approved','rejected','auto_approved') COLLATE utf8mb4_unicode_ci DEFAULT 'pending',
+  `cab_approved_by` int DEFAULT NULL,
+  `cab_approved_by_username` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `cab_approval_notes` text COLLATE utf8mb4_unicode_ci,
+  `cab_approved_at` timestamp NULL DEFAULT NULL,
+  `implementation_status` enum('not_started','pending','in_progress','completed','failed') COLLATE utf8mb4_unicode_ci DEFAULT 'not_started',
+  `change_sys_id` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `change_number` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `approved_by` int DEFAULT NULL,
+  `approved_by_username` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `approval_notes` text COLLATE utf8mb4_unicode_ci,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `approved_at` timestamp NULL DEFAULT NULL,
+  `run_id` int DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_server_resource` (`server_id`,`resource_type`),
+  KEY `idx_user` (`user_id`),
+  KEY `idx_approval_status` (`approval_status`),
+  KEY `idx_created_at` (`created_at`),
+  KEY `approved_by` (`approved_by`),
+  KEY `idx_pending_approvals` (`approval_status`,`created_at`),
+  CONSTRAINT `cr_approvals_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `cr_approvals_ibfk_2` FOREIGN KEY (`approved_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=125 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+
+
+forecast_results
+
+CREATE TABLE `forecast_results` (
+  `run_id` bigint NOT NULL,
+  `dop` date NOT NULL,
+  `alg` varchar(50) NOT NULL,
+  `p_avg_usage` decimal(10,2) NOT NULL,
+  `inserted_by` varchar(100) NOT NULL,
+  `inserted_date` datetime NOT NULL,
+  `updated_by` varchar(100) NOT NULL,
+  `updated_date` datetime NOT NULL,
+  KEY `idx_run_dop` (`run_id`,`dop`),
+  CONSTRAINT `forecast_results_ibfk_1` FOREIGN KEY (`run_id`) REFERENCES `forecast_runs` (`run_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+
+
+forecast_runs
+
+CREATE TABLE `forecast_runs` (
+  `run_id` bigint NOT NULL AUTO_INCREMENT,
+  `start_time` datetime NOT NULL,
+  `vpu_id` bigint DEFAULT NULL,
+  `resource_type` varchar(50) NOT NULL,
+  `inserted_by` varchar(100) NOT NULL,
+  `inserted_date` datetime NOT NULL,
+  `updated_by` varchar(100) NOT NULL,
+  `updated_date` datetime NOT NULL,
+  PRIMARY KEY (`run_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=1140 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+
+login_logs
+
+CREATE TABLE `login_logs` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `user_id` int NOT NULL,
+  `username` varchar(100) NOT NULL,
+  `login_time` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `ip_address` varchar(45) DEFAULT NULL,
+  `user_agent` text,
+  `login_status` enum('success','failed') NOT NULL,
+  `failure_reason` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_user_id` (`user_id`),
+  KEY `idx_login_time` (`login_time`),
+  KEY `idx_login_status` (`login_status`),
+  CONSTRAINT `login_logs_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=210 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+
+model_evaulation
+
+CREATE TABLE `model_evaluation` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `model_name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Name of the forecasting model (e.g., ARIMA, SARIMA, XGBoost)',
+  `vm_name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Virtual machine/server identifier',
+  `metric_name` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Metric being evaluated (e.g., cpu, memory)',
+  `mae` decimal(10,4) DEFAULT NULL COMMENT 'Mean Absolute Error',
+  `rmse` decimal(10,4) DEFAULT NULL COMMENT 'Root Mean Square Error',
+  `mape` decimal(10,4) DEFAULT NULL COMMENT 'Mean Absolute Percentage Error',
+  `r2` decimal(10,4) DEFAULT NULL COMMENT 'R-squared score',
+  `accuracy` decimal(10,4) DEFAULT NULL COMMENT 'Model accuracy percentage',
+  `evaluation_date` timestamp NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Date when the evaluation was performed',
+  `best_model` tinyint(1) DEFAULT '0' COMMENT 'Flag indicating if this is the best model for this VM and metric',
+  PRIMARY KEY (`id`),
+  KEY `idx_vm_metric` (`vm_name`,`metric_name`),
+  KEY `idx_model_name` (`model_name`),
+  KEY `idx_evaluation_date` (`evaluation_date`),
+  KEY `idx_best_model` (`best_model`),
+  KEY `idx_vm_metric_eval` (`vm_name`,`metric_name`,`evaluation_date`)
+) ENGINE=InnoDB AUTO_INCREMENT=2657 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Stores model evaluation metrics for forecasting models, tracking performance and identifying best models';
+
+
+
+
+pipeline_run_audit
+
+CREATE TABLE `pipeline_run_audit` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `username` varchar(100) NOT NULL,
+  `user_role` varchar(50) NOT NULL,
+  `server_id` varchar(100) NOT NULL,
+  `resource_type` varchar(50) NOT NULL,
+  `run_id` int DEFAULT NULL,
+  `decision` varchar(50) DEFAULT NULL,
+  `scale_percent` decimal(10,2) DEFAULT NULL,
+  `forecasted_max` decimal(10,2) DEFAULT NULL,
+  `cost_impact` json DEFAULT NULL,
+  `status` varchar(50) NOT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_pipeline_run_audit_created` (`created_at`),
+  KEY `idx_pipeline_run_audit_user` (`username`)
+) ENGINE=InnoDB AUTO_INCREMENT=243 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+
+
+pipeline_state
+
+CREATE TABLE `pipeline_state` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `state_key` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `server_id` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `resource_type` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `status` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `run_id` int DEFAULT NULL,
+  `state_data` json NOT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `state_key` (`state_key`),
+  KEY `idx_server_resource` (`server_id`,`resource_type`),
+  KEY `idx_state_key` (`state_key`),
+  KEY `idx_run_id` (`run_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=54 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+
+
+recommendations
+
+CREATE TABLE `recommendations` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `vpu_id` int NOT NULL,
+  `decision` varchar(50) DEFAULT NULL,
+  `avg_usage` float DEFAULT NULL,
+  `max_usage` float DEFAULT NULL,
+  `forecasted_max` float DEFAULT NULL,
+  `scale_percent` float DEFAULT NULL,
+  `itis_ticket_number` varchar(100) DEFAULT NULL,
+  `action_status` varchar(50) DEFAULT NULL,
+  `remarks` text,
+  `run_id` varchar(100) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `resource_type` varchar(100) DEFAULT NULL,
+  `status` varchar(50) DEFAULT 'pending',
+  `recommended_cpu` int DEFAULT NULL,
+  `recommended_ram` int DEFAULT NULL,
+  `current_cpu` int DEFAULT NULL,
+  `current_ram` int DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `fk_recommendations_vpu` (`vpu_id`),
+  CONSTRAINT `fk_recommendations_vpu` FOREIGN KEY (`vpu_id`) REFERENCES `vm_primary_uri` (`vpu_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=1362 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+
+roles
+
+CREATE TABLE `roles` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `role_name` varchar(50) NOT NULL,
+  `description` text,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `role_name` (`role_name`)
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ 
+
+
+servers 
+
+CREATE TABLE `servers` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `server_id` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Unique server identifier',
+  `server_name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Human-readable server name',
+  `ram` int DEFAULT NULL COMMENT 'RAM in GB',
+  `cpu_count` int DEFAULT NULL COMMENT 'Number of CPUs',
+  `avg_cpu` decimal(10,2) DEFAULT NULL COMMENT 'Average CPU usage percentage',
+  `max_usage` decimal(10,2) DEFAULT NULL COMMENT 'Maximum usage percentage',
+  `min_usage` decimal(10,2) DEFAULT NULL COMMENT 'Minimum usage percentage',
+  `avg_memory` decimal(10,2) DEFAULT NULL COMMENT 'Average memory usage percentage',
+  `hypervisor` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Hypervisor type (Azure, Hyper-V, etc.)',
+  `status` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT 'active' COMMENT 'Server status: active, inactive, maintenance',
+  `created_by` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'User who created this record',
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_by` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'User who last updated this record',
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `unique_server_id` (`server_id`),
+  KEY `idx_server_name` (`server_name`),
+  KEY `idx_status` (`status`),
+  KEY `idx_hypervisor` (`hypervisor`),
+  KEY `idx_created_at` (`created_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Master table for storing server details and metrics';
+
+
+
+user_sessions
+
+CREATE TABLE `user_sessions` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `user_id` int NOT NULL,
+  `session_token` varchar(500) NOT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `expires_at` timestamp NOT NULL,
+  `is_active` tinyint(1) DEFAULT '1',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `session_token` (`session_token`),
+  KEY `idx_session_token` (`session_token`),
+  KEY `idx_user_id` (`user_id`),
+  KEY `idx_expires_at` (`expires_at`),
+  CONSTRAINT `user_sessions_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=206 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+
+users
+
+CREATE TABLE `users` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `username` varchar(100) NOT NULL,
+  `email` varchar(255) NOT NULL,
+  `password_hash` varchar(255) NOT NULL,
+  `full_name` varchar(255) DEFAULT NULL,
+  `role_id` int NOT NULL,
+  `is_active` tinyint(1) DEFAULT '1',
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `last_login` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `username` (`username`),
+  UNIQUE KEY `email` (`email`),
+  KEY `role_id` (`role_id`),
+  CONSTRAINT `users_ibfk_1` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+
+vm_details
+
+CREATE TABLE `vm_details` (
+  `vm_id` int NOT NULL,
+  `class` varchar(100) DEFAULT NULL,
+  `cpu_count` int DEFAULT NULL,
+  `cpu_core_count` int DEFAULT NULL,
+  `ram` int DEFAULT NULL,
+  `hypervisor` varchar(50) DEFAULT NULL COMMENT 'Hypervisor type: Azure or Hyper-V',
+  `VM_name` varchar(255) DEFAULT NULL COMMENT 'Actual VM name for resize operations',
+  `resize_type` varchar(20) DEFAULT NULL COMMENT 'Resize type: Auto, Manual, or no_change',
+  PRIMARY KEY (`vm_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+
+vm_primary_uri
+
+CREATE TABLE `vm_primary_uri` (
+  `vpu_id` int NOT NULL,
+  `vm_id` int NOT NULL,
+  `resource_type` varchar(100) DEFAULT NULL,
+  `resource_name` varchar(255) DEFAULT NULL,
+  `uri` varchar(500) DEFAULT NULL,
+  `pstatus` varchar(50) DEFAULT NULL,
+  `inserted_by` varchar(100) DEFAULT NULL,
+  `inserted_date` datetime DEFAULT CURRENT_TIMESTAMP,
+  `updated_by` varchar(100) DEFAULT NULL,
+  `updated_date` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`vpu_id`),
+  KEY `vm_id` (`vm_id`),
+  CONSTRAINT `vm_primary_uri_ibfk_1` FOREIGN KEY (`vm_id`) REFERENCES `vm_details` (`vm_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+
+vm_usage_details
+
+CREATE TABLE `vm_usage_details` (
+  `vpu_id` int NOT NULL,
+  `dou` date NOT NULL,
+  `min_usage` float DEFAULT NULL,
+  `max_usage` float DEFAULT NULL,
+  `avg_usage` float NOT NULL,
+  `inserted_by` varchar(100) DEFAULT NULL,
+  `inserted_date` datetime DEFAULT CURRENT_TIMESTAMP,
+  `updated_by` varchar(100) DEFAULT NULL,
+  `updated_date` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`vpu_id`,`dou`,`avg_usage`),
+  CONSTRAINT `vm_usage_details_ibfk_1` FOREIGN KEY (`vpu_id`) REFERENCES `vm_primary_uri` (`vpu_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
